@@ -17,7 +17,9 @@ skill. The models barely beat a coin flip (accuracy 0.507–0.512 vs 0.502 for t
 a small edge only in volatile regimes. Explanations are fragile. LIME shares about a third of
 its top-3 features with SHAP and 0.638 with itself. TreeSHAP, which has zero explainer noise,
 keeps a top-3 Jaccard of only 0.624 across retraining seeds, and a 5% input nudge changes its
-top feature for 0.280 of points. The no-skill control is equally stable. On the key question
+top feature for 0.280 of points. The no-skill control is almost as stable: the real model's
+advantage across seeds is only 0.031 in Jaccard. Judged against explicit success and failure
+criteria, no model and explainer pair passes every check. On the key question
 we find a clear null: no explanation-instability measure is significantly worse in volatile
 regimes (0 of 52 tests after Benjamini–Hochberg correction).
 
@@ -26,11 +28,56 @@ regimes (0 of 52 tests after Benjamini–Hochberg correction).
 Machine-learning models for cryptocurrency prices are now common, and many papers pair them with
 post-hoc explainers such as SHAP [1] or LIME [4] to report which indicators "drive" the
 predictions [7]. Such a report carries an implicit claim: that the explanation describes
-something stable about the model, and through the model, about the market. Both links are weak.
+something stable about the model, and through the model, about the market. That claim is a chain
+with two links, *explanation → model* and *model → market*. Both links are weak.
+
+**Link 1: from the explanation to the model.** This link holds only if the reported top features
+are a property of the trained model, and not of the tool used to inspect it. There are four known
+ways for it to break. (i) *Sampling noise*: LIME and KernelSHAP estimate their attributions from
+random samples, so a new seed can give a new answer for the same model and the same input [5].
+(ii) *Input sensitivity*: attributions can change sharply under input changes that barely move
+the prediction [2, 8]. (iii) *Disagreement*: different explainers often name different top features
+for the same prediction, and nothing in the output says which one to believe [10]. (iv)
+*Credit-splitting*: when features are correlated, several attributions describe the same model
+equally well [9]. Technical indicators are a hard case, because most of them are transformations
+of the same price series. Explanations can even be manipulated on purpose [3].
+
+**Link 2: from the model to the market.** Suppose the explanation described the model perfectly.
+It would still say something about the market only if the model had learned something about the
+market. Next-day crypto direction is close to unpredictable, so a model can score near 50% and
+still produce a confident-looking importance plot: an explainer ranks features for *any* model,
+including one trained on random labels. The link also needs the learned pattern to be more than
+an accident of one training run. If a new random seed or a resampled training set gives a model
+with the same accuracy but different top features, then the "driver" belongs to that run, and
+not to the market.
+
+The two links fail independently, so they must be tested separately. A perfectly repeatable
+explainer (a strong link 1) can still describe a model that learned nothing (a broken link 2).
+This is why we measure explainer noise, agreement and input sensitivity for link 1, and skill,
+retraining stability and a no-skill control for link 2.
+
+## 1.1 Motivation
+
 Daily crypto direction is close to unpredictable, so a model may have little real structure to
 explain. Explanation methods are known to be sensitive to random seeds, sampling, correlated
 features and small input changes [2, 3, 5, 8], and different methods often disagree with each
-other [10].
+other [10]. Crypto forecasting combines all of these conditions: weak signal, strongly correlated
+indicators, and volatility that moves between calm and turbulent periods.
+
+This matters because the importance plot is often the part of a forecasting paper that a reader
+remembers and reuses. A statement such as "yesterday's return drives the prediction" can shape
+which features a researcher keeps, which signal a trader watches, or how a risk reviewer judges a
+model. Accuracy is normally reported with a baseline and an error bar. The importance plot usually
+comes from one model, one seed and one explainer, with neither. A reader therefore cannot tell a
+real driver from an artefact of the random seed.
+
+Volatility makes the question sharper. Turbulent periods are when users most want to know why a
+model made a prediction. They are also when inputs move the most, so it is natural to expect
+explanations to be *less* reliable exactly then. If that were true, explanations would need a
+warning label in volatile markets. If it were false, the same caution would apply at all times. We
+found no study that tests this directly for crypto models.
+
+## 1.2 Research questions and contributions
 
 This project asks how far the feature-importance story can be trusted in this setting, and
 under what conditions it breaks down:
@@ -50,8 +97,10 @@ under what conditions it breaks down:
    (common random numbers make the comparison exact) and a **shuffled-label control model**.
 4. A careful regime comparison: cluster-bootstrap CIs, within-fold permutation tests, a placebo
    relabelling test, and Benjamini–Hochberg correction over 56 tests.
-5. A clear answer: explanations of these models are fragile, the fragility is the same for a
-   no-skill model, and it is *not* worse in volatile regimes.
+5. Explicit **success and failure criteria** (Section 4), so that "trustworthy" has a checkable
+   meaning, with a verdict for every model and explainer (Section 6.7).
+6. A clear answer: explanations of these models are fragile, a no-skill model is almost as stable
+   as a real one, and the fragility is *not* worse in volatile regimes.
 
 # 2 Related Work
 
@@ -85,8 +134,8 @@ a no-skill control, split by volatility regime, for crypto direction models.
 **Data.** Daily Coin Metrics Community Data [14] for BTC, ETH, ADA, LINK and LTC: `PriceUSD`
 (a reference price at 00:00 UTC) and `volume_reported_spot_usd_1d`, from 2017-12-01 to
 2026-05-22. The loader refuses gaps and duplicates rather than filling them. The data are
-close-only (no open/high/low). LTC replaces the planned SOL because SOL's volume history is
-missing in this dataset.
+close-only (no open/high/low). SOL was not used because its volume history is missing in this
+dataset. The exact files, date ranges and checksums are listed in `assets.txt`.
 
 **Features.** Twelve features use information up to the end of day *t* only: log returns at lags
 1–3; 5- and 10-day cumulative returns; Wilder RSI(14); MACD, its signal line and histogram (each
@@ -144,10 +193,37 @@ over all 56 tests. In the **placebo test**, each fold receives the regime sequen
 *different*, randomly chosen fold, which gives realistic but meaningless labels. The resulting
 null distribution shows how large a regime gap can appear by chance.
 
+**What counts as success and failure.** An explanation *succeeds* if a reader can rely on its top
+features, and *fails* if those features depend on something the reader would consider irrelevant.
+We make this checkable with six criteria. S2, S3 and S5 test link 1 of the introduction, and S1, S4
+and S6 test link 2.
+
+* **S1, skill.** *Success:* the 95% CI of the model's accuracy lies above the accuracy of "always
+  predict up". *Failure:* it does not, so there is no demonstrated skill to explain.
+* **S2, repeatability.** *Success:* with the model and input fixed, a new explainer seed changes the
+  top-1 feature in at most 5% of reruns. *Failure:* more than 5%.
+* **S3, agreement.** *Success:* two explainers have a mean top-3 Jaccard of at least 0.5, the value
+  obtained when they share two of their three top features. *Failure:* below 0.5.
+* **S4, retraining.** *Success:* mean top-3 Jaccard across refits is at least 0.5, judged separately
+  for new seeds and for bootstrap resamples. *Failure:* below 0.5.
+* **S5, perturbation.** *Success:* at ε = 0.05 the top-1 feature changes no more often than the
+  predicted class. *Failure:* the explanation is more fragile than the prediction it explains.
+* **S6, informativeness.** *Success:* the real model's explanations are more stable than those of the
+  no-skill control (95% cluster-bootstrap CI of the paired difference above 0). *Failure:* the CI
+  includes 0, so the stability does not show that anything was learned.
+
+An explanation is called *trustworthy* only if it meets every criterion, because one broken
+step is enough to break the chain. For RQ-d the hypothesis "instability is worse in volatile
+regimes" *succeeds* if a volatile − calm difference is positive with BH q < 0.05, and *fails*
+otherwise. A failure there means that we found no evidence for the hypothesis, not that the
+effect is proven to be zero. The thresholds were written down after the main results were known, so
+they organise the results and are not a pre-registered test. We always report the raw value, so a
+reader can apply a different threshold.
+
 # 5 Experimental Setup
 
 | Item | Value |
-|---|---|
+|----------------------|------------------------------------------------------------------------------|
 | Coins / rows per coin | 5 / 3034 |
 | Walk-forward folds | 11 per coin, 55 total; training 1066–2886 rows; test blocks 147–182 days |
 | Out-of-sample days per model | 9835 (1967 per coin); 0.293 of them volatile |
@@ -165,7 +241,7 @@ Table: Experimental setup. Sources: `results/run_log.json`, `results/tables/fold
 All randomness derives from `base_seed` through CRC-hashed task keys. Two runs give identical CSVs
 (test TC-20), and a run from a fresh clone reproduced every committed result file byte-for-byte.
 The full run was well under the 60-minute budget, so all sample sizes are the configured
-defaults. All 25 tests pass.
+defaults. All 27 tests pass.
 
 # 6 Results
 
@@ -230,7 +306,7 @@ the model learned anything.
 ![Retraining stability: top-3 Jaccard across the base model and 5 refits, by regime. Dashed line: the primary explainer's noise floor (1.0 for TreeSHAP).](figures/fig3_retrain_stability_by_regime.png){width=95%}
 
 | model (acc.), method | seeds: Jaccard [95% CI] | seeds: top-1 same | bootstraps: Jaccard [95% CI] | noise floor | class flips (seeds / bootstraps) |
-|---|---|---|---|---|---|
+|------------------------|-----------------------|------------|-----------------------|----------|------------------|
 | xgb (0.512), TreeSHAP | 0.624 [0.607, 0.641] | 0.664 | 0.312 [0.301, 0.323] | 1.000 | 0.128 / 0.280 |
 | lgbm (0.512), TreeSHAP | 0.582 [0.569, 0.595] | 0.662 | 0.320 [0.309, 0.332] | 1.000 | 0.150 / 0.279 |
 | mlp (0.507), KernelSHAP | 0.313 [0.302, 0.325] | 0.284 | 0.446 [0.425, 0.467] | 0.876 | 0.412 / 0.280 |
@@ -247,8 +323,10 @@ For the MLP, the KernelSHAP noise floor is 0.876, but retraining stability is 0.
 0.446 (bootstraps), far below it. Accuracy barely moves across refits: XGBoost's pooled accuracy
 across seeds ranges from 0.509 to 0.516.
 
-**Control comparison.** The control is nearly as stable as the real models (0.593 vs 0.624
-across seeds). There is one sign of learning, at the *global* level. Across folds, the real
+**Control comparison.** The control is almost as stable as the real model (0.593 vs 0.624 across
+seeds). The paired advantage of the real XGBoost is small but measurable: 0.031 [0.005, 0.056]
+across seeds and 0.027 [0.011, 0.041] across bootstraps (`control_comparison.csv`). There is a
+clearer sign of learning at the *global* level. Across folds, the real
 XGBoost puts `ret_lag1` in its TreeSHAP top-3 in 0.927 of folds, while the control's most
 frequent top-3 feature (`ret_5d`) reaches only 0.418 (`global_feature_ranks.csv`; see Figure 4).
 
@@ -259,7 +337,7 @@ frequent top-3 feature (`ret_5d`) reaches only 0.418 (`global_feature_ranks.csv`
 ![P(top-1 feature changes) under ε × std Gaussian input noise, by regime. Dashed line: the explainer's noise floor (top-1 change rate between two seeds on the unperturbed input).](figures/fig4_perturbation_vs_noise_floor.png){width=100%}
 
 | model (acc.) | method | ε = 0.01 | ε = 0.05 | noise floor | excess at ε = 0.05 [95% CI] | prediction flips (ε = 0.05) |
-|---|---|---|---|---|---|---|
+|--------------------|------------|---------|---------|-----------|-------------------------|--------------|
 | xgb (0.512) | TreeSHAP | 0.096 | 0.280 | 0.000 | 0.280 | 0.136 |
 | xgb (0.512) | KernelSHAP | 0.095 | 0.232 | 0.043 | 0.189 [0.165, 0.214] | 0.133 |
 | xgb (0.512) | LIME | 0.247 | 0.273 | 0.238 | 0.036 [0.021, 0.052] | 0.133 |
@@ -278,15 +356,16 @@ the tree models, the explanation changes about twice as often as the predicted c
 at ε = 0.05). Measured against the **noise floor**: for KernelSHAP the floor is low and the excess
 is real (0.189 for xgb at ε = 0.05). For LIME, most of the change is noise. At ε = 0.01 its
 excess is 0.010 (xgb) and 0.005 [−0.002, 0.013] (lgbm), so a LIME top-1 change at that size is
-almost entirely sampling noise. **Control comparison:** the control is as fragile as the real
-models (TreeSHAP 0.298 at ε = 0.05).
+almost entirely sampling noise. **Control comparison:** the control is about as
+fragile as the real model (TreeSHAP 0.298 vs 0.280 at ε = 0.05; paired advantage 0.018
+[−0.022, 0.057]).
 
 ## 6.5 Volatility-regime comparison (the key question)
 
 ![Volatile − calm differences for all 56 tests. Lines: 95% cluster-bootstrap CI. Blue ticks: placebo 95% range. Red: BH q < 0.05. Lower panel: positive = less stable when volatile.](figures/fig5_volatile_minus_calm_forest.png){width=92%}
 
 | test (pooled models) | calm | volatile | volatile − calm [95% CI] | p (perm.) | q (BH) | placebo 95% range | p (placebo) |
-|---|---|---|---|---|---|---|---|
+|---------------------|-------|---------|---------------------------|---------|--------|------------------|----------|
 | retrain, seeds | 0.497 | 0.490 | −0.007 [−0.022, 0.009] | 0.492 | 0.758 | −0.021 to 0.021 | 0.507 |
 | retrain, bootstraps | 0.648 | 0.631 | −0.017 [−0.033, −0.001] | 0.064 | 0.258 | −0.018 to 0.021 | 0.093 |
 | perturb., ε = 0.05 | 0.257 | 0.228 | −0.029 [−0.060, 0.003] | 0.029 | 0.150 | −0.034 to 0.040 | 0.133 |
@@ -333,12 +412,41 @@ falls inside its placebo range. In contrast, the accuracy gaps (+0.036 and +0.03
 theirs (xgb placebo range −0.023 to 0.021, placebo p = 0.0005), which confirms that the test can
 detect a real regime effect when one exists.
 
+## 6.7 Verdict: success or failure
+
+| criterion | xgb | lgbm | mlp |
+|------------------------------------|----------------------|----------------------|----------------------|
+| S1 skill, all days | fail (0.512 [0.502, 0.523]) | fail (0.512 [0.501, 0.522]) | fail (0.507 [0.498, 0.517]) |
+| S1 skill, calm days | fail (0.502) | fail (0.501) | fail (0.501) |
+| S1 skill, volatile days | **pass** (0.538) | **pass** (0.537) | **pass** (0.522) |
+| S2 repeatability, TreeSHAP | **pass** (0.000) | **pass** (0.000) | – |
+| S2 repeatability, KernelSHAP | **pass** (0.043) | **pass** (0.047) | fail (0.068) |
+| S2 repeatability, LIME | fail (0.238) | fail (0.261) | fail (0.231) |
+| S3 agreement, TreeSHAP–KernelSHAP | **pass** (0.686) | **pass** (0.653) | – |
+| S3 agreement, SHAP–LIME | fail (0.324, 0.329) | fail (0.328, 0.319) | fail (0.438) |
+| S4 retraining, seeds | **pass** (0.624) | **pass** (0.582) | fail (0.313) |
+| S4 retraining, bootstraps | fail (0.312) | fail (0.320) | fail (0.446) |
+| S5 perturbation, every explainer | fail | fail | fail |
+| S6 informativeness, retraining | **pass** (+0.031, +0.027) | – | – |
+| S6 informativeness, agreement and perturbation | fail (+0.035, +0.018) | – | – |
+
+Table: Verdict for each criterion in Section 4. The always-up accuracy for S1 is 0.504 (all), 0.506 (calm) and 0.496 (volatile). SHAP–LIME lists TreeSHAP–LIME, then KernelSHAP–LIME. S6 compares xgb with the same model trained on shuffled labels, so it exists only for xgb; its two values are for seeds and bootstraps, then for agreement and perturbation. Sources: `success_criteria.csv`, `control_comparison.csv`.
+
+**No model and explainer pair meets every criterion.** Every model fails S1 when all days are
+pooled, every explainer fails S5, and every model fails S4 under bootstrap resampling. The
+strongest case is a tree model explained with TreeSHAP: it is repeatable, agrees with KernelSHAP,
+and survives a change of random seed. It still fails once the training sample or the input moves.
+LIME fails S2, S3 and S5 for every model. The volatile-day S1 passes show where the models have
+some skill, but explanations are not more stable there (Section 6.5). For RQ-d, the hypothesis that
+volatility makes explanations worse fails: 0 of 52 differences are positive and significant.
+
 # 7 Discussion
 
 **What the results mean.** A per-prediction "top driver" from these models depends on the
-explainer (6.2), the random seed and training sample (6.3), and tiny input changes (6.4). A model
-with no skill gives explanations that are just as consistent, so consistency cannot be used to
-argue that an explanation reflects the market. The one more robust signal is global: across folds
+explainer (6.2), the random seed and training sample (6.3), and tiny input changes (6.4). Both
+links of the chain in Section 1 therefore break for these models. A model with no skill gives
+explanations that are almost as consistent: its Jaccard across seeds is 0.593, against 0.624 for
+the real model. A consistent explanation is therefore weak evidence that it reflects the market. The one more robust signal is global: across folds
 the real tree models keep ranking the most recent return (`ret_lag1`) highly, which the control
 does not.
 
@@ -363,7 +471,7 @@ interpret global rankings rather than single predictions.
 * **Close-only data.** Coin Metrics Community data have no open/high/low, so range-based volatility
   and candle features are missing, and the regime uses close-to-close volatility only. `PriceUSD`
   is a cross-exchange reference rate, not an exchange's own close.
-* **LTC instead of SOL.** SOL's volume history is missing in this dataset. The five coins move
+* **Choice of coins.** SOL could not be included because its volume history is missing. The five coins move
   together, so clusters are not fully independent across coins, and our CIs may be somewhat optimistic.
 * **Explained-sample size.** 10 points per (coin, fold), 550 in total (240 volatile), with 3
   repeats for the stochastic explainers. CI half-widths on regime differences of 0.016–0.072 cannot
@@ -371,6 +479,9 @@ interpret global rankings rather than single predictions.
 * **Correlated features.** The MACD trio is exactly collinear, and the return windows overlap.
   Attribution methods can split credit among such features arbitrarily, which inflates top-k
   instability. A grouped analysis (`FEATURE_GROUPS` in `features.py`) was not run.
+* **Criteria set after the fact.** The success thresholds in Section 4 were fixed after the main
+  results were known. Some values are close to a threshold (KernelSHAP's 0.047 against 0.050 in S2),
+  so the raw values matter more than the pass or fail label.
 * **Fixed settings.** One configuration per model, one regime definition, one perturbation
   scheme, and top-k with k = 3 only. KernelSHAP used shap's default `l1_reg`, which zeroes 2 of
   12 attributions per point.
@@ -380,7 +491,8 @@ interpret global rankings rather than single predictions.
 For next-day direction models on five cryptocurrencies, SHAP and LIME explanations fail basic
 trust checks. Methods disagree, LIME disagrees with itself, and the top driver changes with the
 random seed and with 5%-of-a-std input noise, even for TreeSHAP, whose own noise is zero. A
-no-skill control is just as stable. The models themselves barely beat a coin flip, and only in
+no-skill control is almost as stable, and no model and explainer pair meets all of our success
+criteria. The models themselves barely beat a coin flip, and only in
 volatile regimes. On the key question the answer is a clear null: **explanation instability is
 not worse in volatile regimes**. Per-prediction feature-importance claims from such models should
 not be read as statements about the market, in any regime.
@@ -425,10 +537,3 @@ explainers (S-LIME [5], interventional TreeSHAP) and test sensitivity to k.
 [15] G. Ke, Q. Meng, T. Finley, T. Wang, W. Chen, W. Ma, Q. Ye, and T.-Y. Liu. LightGBM: A highly efficient gradient boosting decision tree. *NeurIPS 30*, 2017.
 
 [16] L. Breiman. Random forests. *Machine Learning* 45, 2001, 5–32.
-
-*Note on the proposal's reference list.* References [1]–[9] are the proposal's list. Krishna et al.
-[10], the core reading for the disagreement analysis (proposal Week 6), was missing and has been
-added. The proposal's timeline cited [5] (S-LIME) and [7] (crypto forecasting) in swapped weeks.
-Here S-LIME is cited for LIME's sampling instability (Sections 2, 6.2, 7, 9), and [7] for ML
-crypto forecasting (Sections 1, 2). Ribeiro et al. [4] is cited only as the paper that introduced
-LIME. [11]–[16] support specific methods used here.

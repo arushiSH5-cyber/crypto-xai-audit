@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 from xaiaudit.analysis import run_analysis  # noqa: E402
 from xaiaudit.config import ROOT, get_config  # noqa: E402
+from xaiaudit.criteria import run_criteria  # noqa: E402
 from xaiaudit.experiments import run_all_coins  # noqa: E402
 
 
@@ -50,6 +51,7 @@ def main(argv=None) -> dict:
 
     t1 = time.time()
     out = run_analysis(cfg)
+    crit = run_criteria(cfg)
     timings["analysis_s"] = round(time.time() - t1, 1)
     timings["total_s"] = round(time.time() - t0, 1)
     print(f"analysis done in {timings['analysis_s']}s; total {timings['total_s']}s", flush=True)
@@ -60,6 +62,7 @@ def main(argv=None) -> dict:
     (Path(cfg["results_dir"]) / name).write_text(json.dumps(log, indent=2))
     kn = out["key_numbers"]
     print(f"regime tests: {kn['n_significant_q05']}/{kn['n_tests']} significant at BH q<0.05")
+    print(f"criteria: {(crit['verdict'] == 'success').sum()}/{len(crit)} checks are a success")
     return out
 
 

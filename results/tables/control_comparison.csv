@@ -1,0 +1,5 @@
+measure,xgb,xgb_shuffled,advantage,ci_lo,ci_hi,more_stable_than_control
+"agreement, tree~kernel",0.686182,0.650909,0.0352727,-0.00418182,0.0751,False
+"retraining, seeds",0.623818,0.592533,0.0312848,0.00531545,0.0560733,True
+"retraining, bootstraps",0.312339,0.285236,0.027103,0.0110745,0.0414558,True
+"perturbation, TreeSHAP eps=0.05",0.279818,0.298182,0.0183636,-0.0221818,0.0567409,False

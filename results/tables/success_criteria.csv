@@ -1,0 +1,43 @@
+criterion,model,detail,value,ci_lo,ci_hi,threshold,verdict
+S1 skill,xgb,all,0.512252,0.501734,0.522581,0.503508,failure
+S1 skill,xgb,calm,0.501727,0.491287,0.512576,0.506475,failure
+S1 skill,xgb,volatile,0.537608,0.52044,0.557984,0.49636,success
+S1 skill,lgbm,all,0.51154,0.500863,0.522133,0.503508,failure
+S1 skill,lgbm,calm,0.501151,0.489233,0.512652,0.506475,failure
+S1 skill,lgbm,volatile,0.536568,0.520941,0.5547,0.49636,success
+S1 skill,mlp,all,0.507168,0.498119,0.516718,0.503508,failure
+S1 skill,mlp,calm,0.501007,0.489535,0.512295,0.506475,failure
+S1 skill,mlp,volatile,0.52201,0.505657,0.538111,0.49636,success
+S2 repeatable,xgb,kernel,0.0430303,,,0.05,success
+S2 repeatable,xgb,lime,0.237576,,,0.05,failure
+S2 repeatable,xgb,tree,0,,,0.05,success
+S2 repeatable,lgbm,kernel,0.0472727,,,0.05,success
+S2 repeatable,lgbm,lime,0.260606,,,0.05,failure
+S2 repeatable,lgbm,tree,0,,,0.05,success
+S2 repeatable,mlp,kernel,0.0684848,,,0.05,failure
+S2 repeatable,mlp,lime,0.230909,,,0.05,failure
+S3 agreement,xgb,kernel~lime,0.329455,0.306727,0.352732,0.5,failure
+S3 agreement,xgb,tree~kernel,0.686182,0.659455,0.713823,0.5,success
+S3 agreement,xgb,tree~lime,0.324,0.301091,0.346909,0.5,failure
+S3 agreement,lgbm,kernel~lime,0.318545,0.298364,0.339091,0.5,failure
+S3 agreement,lgbm,tree~kernel,0.652727,0.627995,0.676368,0.5,success
+S3 agreement,lgbm,tree~lime,0.328182,0.305273,0.35255,0.5,failure
+S3 agreement,mlp,kernel~lime,0.438182,0.414723,0.461091,0.5,failure
+S4 retraining,xgb,bootstrap,0.312339,0.301406,0.322715,0.5,failure
+S4 retraining,xgb,seed,0.623818,0.606762,0.640824,0.5,success
+S4 retraining,lgbm,bootstrap,0.320073,0.308545,0.33217,0.5,failure
+S4 retraining,lgbm,seed,0.581891,0.568942,0.59512,0.5,success
+S4 retraining,mlp,bootstrap,0.445939,0.424907,0.466546,0.5,failure
+S4 retraining,mlp,seed,0.31337,0.301927,0.325007,0.5,failure
+S5 perturbation,xgb,kernel,0.232121,0.207273,0.258197,0.132727,failure
+S5 perturbation,xgb,lime,0.273333,0.239985,0.307879,0.132727,failure
+S5 perturbation,xgb,tree,0.279818,0.25145,0.308368,0.136182,failure
+S5 perturbation,lgbm,kernel,0.28,0.2515,0.307288,0.145455,failure
+S5 perturbation,lgbm,lime,0.289697,0.25453,0.324242,0.145455,failure
+S5 perturbation,lgbm,tree,0.278364,0.253273,0.30255,0.142364,failure
+S5 perturbation,mlp,kernel,0.174545,0.147258,0.202424,0.0593939,failure
+S5 perturbation,mlp,lime,0.344848,0.312121,0.380606,0.0593939,failure
+S6 informative,xgb,"agreement, tree~kernel",0.0352727,-0.00418182,0.0751,0,failure
+S6 informative,xgb,"retraining, seeds",0.0312848,0.00531545,0.0560733,0,success
+S6 informative,xgb,"retraining, bootstraps",0.027103,0.0110745,0.0414558,0,success
+S6 informative,xgb,"perturbation, TreeSHAP eps=0.05",0.0183636,-0.0221818,0.0567409,0,failure

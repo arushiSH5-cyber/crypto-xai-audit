@@ -3,13 +3,13 @@
 All tests are automated with pytest (`tests/`). Run them from the repo root:
 
 ```bash
-python -m pytest -q             # all 25 tests
+python -m pytest -q             # all 27 tests
 python -m pytest -q -m "not slow"   # skip the end-to-end reproducibility test (TC-20)
 ```
 
 ## Actual run
 
-Output of `python -m pytest -v --durations=5` on the final code (Python 3.12.15). The full log is saved in `results/pytest_output.txt`; the fresh-clone check below is in `results/reproduction_check.log`.
+Output of `python -m pytest -v --durations=5` on the v1.0 code (Python 3.12.15; TC-21 and TC-22 were added in v2.0). The full log is saved in `results/pytest_output.txt`; the fresh-clone check below is in `results/reproduction_check.log`.
 
 ```
 test_explainers.py::test_treeshap_deterministic_and_additive[xgb] PASSED
@@ -70,6 +70,8 @@ test_validation.py::test_fold_context_threshold_ignores_future PASSED
 | TC-18 | `test_pipeline.py::test_block_bootstrap_shape` | n = 1000, block = 30 | Retraining resamples must be the right size and contiguous | 1000 in-range indices; first block contiguous | PASSED |
 | TC-19 | `test_pipeline.py::test_perturb_keeps_feature_identities` | Large-ε noise | Perturbed inputs must stay valid feature vectors | `macd_hist` identity holds; volatilities ≥ 0 | PASSED |
 | TC-20 | `test_pipeline.py::test_two_quick_runs_identical` (`slow`) | Runs `run_all.py --quick` twice into separate folders (2 parallel workers) | Results must not depend on luck, process order or the machine's hash seed | Every cache and table CSV exactly equal; all 4 models and both quick coins present | PASSED (27.1 s) |
+| TC-21 | `test_criteria.py::test_control_comparison_detects_planted_advantage_and_null` | Plants a +0.1 and a −0.1 stability gap between real and control model | The "almost as stable" claim rests on this comparison and its sign | Advantage ≈ 0.1 and flagged for +0.1; not flagged for −0.1 | PASSED |
+| TC-22 | `test_criteria.py::test_committed_verdicts_follow_from_values` | Recomputes the verdict table from the committed cache | The verdicts in the paper must match the numbers | Identical to `success_criteria.csv`; each verdict follows its threshold | PASSED |
 
 Runtime guard (not a pytest test): `experiments.audit_model` raises `AssertionError` if TreeSHAP
 gives a different answer when re-run on the same model and input during the real experiment.

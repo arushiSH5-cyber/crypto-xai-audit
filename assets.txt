@@ -1,0 +1,46 @@
+ASSETS USED IN THIS PROJECT
+Can You Trust the Explanation? A crypto XAI audit (CS 180, Fall 2026)
+Author: Arushi Nirmal, San Jose State University
+Repository: https://github.com/arushiSH5-cyber/crypto-xai-audit
+
+1. CRYPTO ASSETS (5)
+--------------------
+BTC   Bitcoin    2017-12-01 to 2026-05-22, 3095 daily rows used
+ETH   Ethereum   2017-12-01 to 2026-05-22, 3095 daily rows used
+ADA   Cardano    2017-12-01 to 2026-05-22, 3095 daily rows used
+LINK  Chainlink  2017-12-01 to 2026-05-22, 3095 daily rows used
+LTC   Litecoin   2017-12-01 to 2026-05-22, 3095 daily rows used
+
+SOL (Solana) was planned but not used: its volume history is missing in the source dataset.
+
+2. DATASET FILES
+----------------
+Source:   Coin Metrics Community Data, https://github.com/coinmetrics/data (csv/<asset>.csv)
+License:  Coin Metrics' own terms (Creative Commons Attribution-NonCommercial per their repository),
+          NOT covered by this repository's MIT license
+Columns:  time, PriceUSD, volume_reported_spot_usd_1d (the other columns are not used)
+Period:   2017-12-01 to 2026-05-22, daily; no synthetic, scraped or personal data
+
+file                 rows  first day   last day    bytes    sha256
+data/raw/btc.csv     6351  2009-01-03  2026-05-24  2482497  06495ff8e643432e6948b7b4686ce44fc106217287dabdc1b38351d9ddec46c3
+data/raw/eth.csv     3952  2015-07-30  2026-05-24  2121732  46b18f3df967405374b1f6ee8a3d11ee1b7a5b176ac9fb4342caf6bf8648f2cc
+data/raw/ada.csv     3166  2017-09-23  2026-05-24   933393  be2809d07b4fc70b2fdaaf5177fabd9d04893d5db85f4280b02d0170ad99a0e8
+data/raw/link.csv    3173  2017-09-16  2026-05-24   727889  721fd2c5f0e131357782f2a23585c16f9da5a394c1a6ab0de910f4375ad5fb34
+data/raw/ltc.csv     5344  2011-10-07  2026-05-24  1598248  a47defa0eae5c5e39b7f4b4392a309d32daffb271f4cfd8e5d2c915dcc009a6e
+
+Derived from these files (no extra data): 12 features and the next-day target, computed in memory by
+src/xaiaudit/features.py: ret_lag1, ret_lag2, ret_lag3, ret_5d, ret_10d, rsi_14, macd, macd_signal,
+macd_hist, vol_7, vol_30, volume_ratio
+
+3. MODELS (trained here; no pretrained models)
+----------------------------------------------
+XGBoost, LightGBM, scikit-learn MLPClassifier, and a shuffled-label XGBoost control
+
+4. EXPLAINERS
+-------------
+TreeSHAP and KernelSHAP (shap), LIME (lime), permutation importance (scikit-learn)
+
+5. SOFTWARE (versions of the reported run, results/run_log.json)
+----------------------------------------------------------------
+Python 3.12.15, numpy 2.5.4, pandas 3.0.6, scikit-learn 1.9.1, xgboost 3.4.1, lightgbm 4.7.0,
+shap 0.54.1, lime 0.2.0.1; also scipy, matplotlib, joblib, pytest (requirements.txt)

@@ -90,7 +90,7 @@ is re-run and *asserted* identical. The run would crash if it weren't."
 *Show `fig3_retrain_stability_by_regime.png`.*
 "**Retraining.** TreeSHAP has zero noise, yet changing only the XGBoost seed leaves a top-3
 overlap of 0.624. Block-bootstrapping the training data drops it to 0.312. The shuffled-label
-model is just as stable, at 0.593. So stability tells you nothing about whether the model learned
+model is almost as stable, at 0.593. So stability tells you very little about whether the model learned
 anything."
 
 *Show `fig4_perturbation_vs_noise_floor.png`.*

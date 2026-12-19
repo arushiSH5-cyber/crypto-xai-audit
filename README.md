@@ -1,12 +1,14 @@
 # Can you trust the explanation? A crypto XAI audit
 
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
-[![tests: passing](https://img.shields.io/badge/tests-25%20passing-brightgreen.svg)](docs/test_cases.md)
+[![tests: passing](https://img.shields.io/badge/tests-27%20passing-brightgreen.svg)](docs/test_cases.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey.svg)](LICENSE)
 
 **An audit of whether SHAP and LIME explanations of crypto next-day direction models agree, stay
 stable, and get worse in volatile markets.** Arushi Nirmal, San José State University (CS 180,
-Fall 2026). Paper: [`report/report.pdf`](report/report.pdf).
+Fall 2026). Paper: [`report/report.pdf`](report/report.pdf) (LaTeX for Overleaf: [`paper/`](paper)).
+Assets and datasets: [`assets.txt`](assets.txt). Informal report and command log:
+[`docs/research_log.md`](docs/research_log.md).
 
 <p align="center">
   <img src="results/figures/fig5_volatile_minus_calm_forest.png" width="620"
@@ -21,7 +23,9 @@ Fall 2026). Paper: [`report/report.pdf`](report/report.pdf).
   (MLP), vs 0.502 for a shuffled-label control. There is a small edge only in volatile regimes.
 * **Explanations are fragile:** LIME agrees with itself at only 0.638 (top-3 Jaccard). TreeSHAP,
   which has zero explainer noise, keeps a top-3 Jaccard of just 0.624 across retraining seeds.
-  The no-skill control is just as stable.
+  The no-skill control is almost as stable (0.593).
+* **No model and explainer pair passes every check:** the paper defines six success/failure criteria
+  ([verdicts](results/tables/success_criteria.md)). TreeSHAP on tree models comes closest.
 * **Volatility does not make it worse:** none of 52 explanation-instability tests is
   significantly higher in volatile regimes. The only robust regime effect is in accuracy.
 
@@ -59,7 +63,8 @@ model, and the explanation results over 550 explained days (310 calm, 240 volati
   seeds. Two random rankings would share 0.164.
 * **Retraining changes the explanation.** TreeSHAP has zero explainer noise, yet its top-3
   Jaccard across 6 seeds is 0.624, and across block bootstraps 0.312. The no-skill control is
-  about as stable (0.593), so stability is not evidence of learning.
+  almost as stable (0.593; paired gap 0.031 [0.005, 0.056]), so stability is only weak evidence of
+  learning.
 * **Small nudges change the top driver.** At 5% of a std, the TreeSHAP top-1 feature changes for
   0.280 of points, while the predicted class flips for 0.136.
 * **Key question, a null result:** none of the 52 explanation tests is significantly *worse* in
@@ -76,6 +81,8 @@ Full write-up: [`report/report.pdf`](report/report.pdf). One-page version:
 crypto-xai-audit/
 ├── run_all.py                  entry point: experiments -> analysis (--quick, --analysis-only)
 ├── requirements.txt            minimum package versions
+├── requirements-lock.txt       exact versions that reproduce the committed numbers
+├── assets.txt                  coins, dataset files with checksums, models, software
 ├── pytest.ini
 ├── LICENSE                     MIT (code); data keep Coin Metrics' terms
 ├── HANDOFF.md                  original design notes
@@ -89,8 +96,9 @@ crypto-xai-audit/
 │   ├── explainers.py           TreeSHAP, KernelSHAP, LIME, permutation importance
 │   ├── metrics.py              top-k Jaccard, Spearman, top-1 agreement, set stability
 │   ├── experiments.py          the four audits + shuffled-label control, parallel over coins
-│   └── analysis.py             CIs, permutation/placebo tests, BH correction, tables, figures
-├── tests/                      25 pytest tests (see docs/test_cases.md)
+│   ├── analysis.py             CIs, permutation/placebo tests, BH correction, tables, figures
+│   └── criteria.py             success/failure criteria and the paired control comparison
+├── tests/                      27 pytest tests (see docs/test_cases.md)
 ├── results/                    outputs of the full run (see "Where the outputs land")
 ├── notebooks/run_pipeline.ipynb   Colab notebook
 ├── docs/
@@ -101,11 +109,14 @@ crypto-xai-audit/
 │   ├── results_summary.md         one-page summary for the advisor
 │   ├── presentation_script.md     10-minute recorded code-review script
 │   ├── defense_prep.md            15 likely questions with answers
+│   ├── research_log.md            informal report: changes, decisions, command log
+│   ├── venues.md                  workshop shortlist with deadlines
 │   └── CS180-Proposal_Crypto_Explainability_Audit.pdf
+├── paper/                      LaTeX source + overleaf-project.zip
 └── report/
     ├── report.md, report.pdf      workshop-style paper
     ├── figures/                   copies of results/figures (made by build.sh)
-    ├── build.sh                   pandoc + typst build
+    ├── build.sh                   pandoc + LaTeX build
     └── check_numbers.py           checks every number in the report against results/
 ```
 
@@ -128,7 +139,7 @@ tar xzf lime-0.2.0.1.tar.gz
 cp -r lime-0.2.0.1/lime "$(python -c 'import site; print(site.getsitepackages()[0])')/"
 ```
 
-To rebuild the PDF you also need pandoc and typst (`brew install pandoc typst`).
+To rebuild the PDF you also need pandoc and a TeX distribution (pdflatex and bibtex).
 
 ## Reproduce from a clean checkout
 
@@ -136,7 +147,7 @@ To rebuild the PDF you also need pandoc and typst (`brew install pandoc typst`).
 git clone https://github.com/arushiSH5-cyber/crypto-xai-audit.git
 cd crypto-xai-audit
 # create and activate the venv as above, then:
-python -m pytest -q          # 25 tests
+python -m pytest -q          # 27 tests
 python run_all.py --quick    # smoke test: 2 coins, 2024+, writes results/quick/
 python run_all.py            # full run: 5 coins x 11 folds x 4 models, writes results/
 ./report/build.sh            # optional: rebuild report/report.pdf
@@ -201,6 +212,6 @@ terms and are not covered by the MIT license. See [`data/README.md`](data/README
 | 10 | Consolidate results, tables and figures | `results/tables/`, `results/figures/`, `docs/results_summary.md` | — |
 | 11 | Repeated-run noise floor | `noise_floor_summary.*`, `fig4`, `fig7` | Used as a baseline in every audit, not only as an appendix. Added a placebo regime test |
 | 12 | Test cases; clean-checkout reproduction | `tests/`, `docs/test_cases.md` | — |
-| 13 | Code and data available (repo, gDrive, Colab) | this README, `requirements.txt`, `results/run_log.json`, `notebooks/run_pipeline.ipynb` | GitHub repo is private for now; gDrive upload still to do |
+| 13 | Code and data available (repo, gDrive, Colab) | this README, `requirements.txt`, `results/run_log.json`, `notebooks/run_pipeline.ipynb` | GitHub repo is public |
 | 14 | Recorded code review | `docs/presentation_script.md`, `docs/defense_prep.md` | Recording still to do |
 | 15 | Report / workshop-paper draft | `report/report.md`, `report/report.pdf` | — |

@@ -19,7 +19,7 @@ stability, and compare each one with the explainer's own seed-to-seed noise floo
    seeds. Two random rankings would share 0.164.
 3. **Explanations change when the model is retrained.** TreeSHAP has zero explainer noise, yet
    its top-3 Jaccard across 6 seeds is 0.624 (xgb), and across block bootstraps 0.312. The
-   no-skill control is about as stable (0.593 across seeds), so **stability does not show that
+   no-skill control is almost as stable (0.593 across seeds; paired gap 0.031 [0.005, 0.056]), so **stability does not show that
    a model learned anything.**
 4. **Small input nudges change the top driver.** With noise of 5% of a standard deviation, the
    TreeSHAP top-1 feature changes for 0.280 of points (xgb), while the predicted class flips
@@ -52,7 +52,8 @@ with 2000 permutations: none was as extreme); q is Benjamini–Hochberg over all
 
 For next-day crypto direction models, a per-prediction SHAP or LIME "top driver" is not a reliable
 statement about the market. It depends on the explainer, the random seed, the training sample and
-tiny input changes, and a model with no skill produces equally "stable" explanations. Volatility
+tiny input changes, and a model with no skill produces almost equally "stable" explanations. No model and explainer
+pair passes all the success criteria (`results/tables/success_criteria.md`). Volatility
 does not make this measurably worse. The main caveats are close-only data, 550 explained points,
 correlated features (the MACD trio), and models with almost no skill. Full details are in
 `report/report.pdf`.

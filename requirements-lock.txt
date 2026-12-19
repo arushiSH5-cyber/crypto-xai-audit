@@ -1,0 +1,14 @@
+# Exact versions that reproduce the committed numbers (Python 3.12).
+# The first eight are recorded in results/run_log.json; the last four were used in the
+# 2026-12-19 reproduction (the October run did not record them).
+numpy==2.5.4
+pandas==3.0.6
+scikit-learn==1.9.1
+xgboost==3.4.1
+lightgbm==4.7.0
+shap==0.54.1
+lime==0.2.0.1
+scipy==1.18.1
+matplotlib==3.11.2
+joblib==1.6.0
+pytest==9.2.0
