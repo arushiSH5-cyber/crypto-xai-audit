@@ -80,8 +80,9 @@ clean checkout with one command (`python run_all.py`).
      metrics (our Jaccard and Spearman metrics follow it).
 4. **Crypto forecasting with ML (the application)**
    * Chen & Guestrin (2016): XGBoost.
-   * Pinky & Akula (2024): ML for cryptocurrency forecasting. Representative of applied
-     papers that report feature importances alongside accuracy.
+   * Pinky & Akula (2024): a review of ML for cryptocurrency price prediction, 2014–2024.
+   * Dal Lago et al. (2026): direction models for five coins that report accuracy together with a
+     SHAP ranking of the indicators.
 5. **Methodological hygiene for financial time series**
    * Walk-forward validation and the leakage risk of shuffled k-fold on time series
      (Molnar 2022, ch. on evaluation). Block bootstrap for dependent data.

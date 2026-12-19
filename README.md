@@ -26,8 +26,8 @@ Assets and datasets: [`assets.txt`](assets.txt). Informal report and command log
   The no-skill control is almost as stable (0.593).
 * **No model and explainer pair passes every check:** the paper defines six success/failure criteria
   ([verdicts](results/tables/success_criteria.md)). TreeSHAP on tree models comes closest.
-* **Volatility does not make it worse:** none of 52 explanation-instability tests is
-  significantly higher in volatile regimes. The only robust regime effect is in accuracy.
+* **No evidence that volatility makes it worse:** none of 52 explanation-instability tests is
+  significantly higher in volatile regimes. The tree models are more accurate there.
 
 ## What this project is
 
@@ -58,9 +58,9 @@ model, and the explanation results over 550 explained days (310 calm, 240 volati
 * **The models barely beat a coin flip.** Accuracy is 0.512 (XGBoost), 0.512 (LightGBM) and
   0.507 (MLP), against 0.502 for the shuffled-label control and 0.504 for "always up". The small
   edge is only in volatile regimes: XGBoost 0.538 vs 0.502 when calm.
-* **The explainers disagree.** TreeSHAP and KernelSHAP share 0.686 of their top-3 features
-  (XGBoost, Jaccard). LIME shares 0.324 with TreeSHAP, and only 0.638 with *itself* across
-  seeds. Two random rankings would share 0.164.
+* **The explainers disagree.** For XGBoost, the top-3 Jaccard is 0.686 between TreeSHAP and
+  KernelSHAP and 0.324 between TreeSHAP and LIME (on average 2.34 and 1.35 of three features in
+  common). LIME scores only 0.638 against *itself* across seeds. Two random rankings score 0.164.
 * **Retraining changes the explanation.** TreeSHAP has zero explainer noise, yet its top-3
   Jaccard across 6 seeds is 0.624, and across block bootstraps 0.312. The no-skill control is
   almost as stable (0.593; paired gap 0.031 [0.005, 0.056]), so stability is only weak evidence of
@@ -69,8 +69,8 @@ model, and the explanation results over 550 explained days (310 calm, 240 volati
   0.280 of points, while the predicted class flips for 0.136.
 * **Key question, a null result:** none of the 52 explanation tests is significantly *worse* in
   volatile regimes after Benjamini–Hochberg correction. The two significant explanation
-  differences (both MLP) show *more* stability when volatile. The only robust regime effect is
-  in accuracy.
+  differences (both MLP) show *more* stability when volatile. The tree models are also
+  more accurate there.
 
 Full write-up: [`report/report.pdf`](report/report.pdf). One-page version:
 [`docs/results_summary.md`](docs/results_summary.md).

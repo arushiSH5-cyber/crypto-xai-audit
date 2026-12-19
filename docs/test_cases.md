@@ -9,7 +9,7 @@ python -m pytest -q -m "not slow"   # skip the end-to-end reproducibility test (
 
 ## Actual run
 
-Output of `python -m pytest -v --durations=5` on the v1.0 code (Python 3.12.15; TC-21 and TC-22 were added in v2.0). The full log is saved in `results/pytest_output.txt`; the fresh-clone check below is in `results/reproduction_check.log`.
+Output of `python -m pytest -v --durations=5` on the v1.0 code (Python 3.12.15; TC-21 and TC-22 were added in the December revision). The full log is saved in `results/pytest_output.txt`; the fresh-clone check below is in `results/reproduction_check.log`.
 
 ```
 test_explainers.py::test_treeshap_deterministic_and_additive[xgb] PASSED

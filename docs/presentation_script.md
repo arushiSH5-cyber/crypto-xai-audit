@@ -62,8 +62,8 @@ that corrupting future data can't move the regime threshold."
 "Three models: XGBoost, LightGBM and a small scikit-learn MLP, plus the control: the same
 XGBoost trained on shuffled labels. Here is the honest context. Accuracy is 0.512 for XGBoost and
 LightGBM and 0.507 for the MLP. The control gets 0.502, and always predicting 'up' gets 0.504. In
-calm markets every model is a coin flip. The only edge is in volatile markets, where XGBoost gets
-0.538. So most of what we explain is noise, and I report accuracy next to every stability number."
+calm markets every model is a coin flip. The only clear edge is the tree models in volatile markets,
+where XGBoost gets 0.538. So most of what we explain is noise, and I report accuracy next to every stability number."
 
 ## 5. Explainers (3:30 – 4:15) · show `explainers.py`, `metrics.py`
 
@@ -79,9 +79,9 @@ rankings would get a top-3 Jaccard of 0.164."
 That's 550 points, and all four audits use the same points."
 
 *Show `fig2_method_agreement_heatmap.png`.*
-"**Agreement.** The two SHAP methods share about two-thirds of their top three (0.686 for
-XGBoost). LIME shares about a third (0.324). But LIME doesn't even agree with *itself*: run it
-twice on the same point and the overlap is 0.638."
+"**Agreement.** For XGBoost, the two SHAP methods have 2.34 of their top three features in
+common on average, a Jaccard of 0.686. TreeSHAP and LIME have only 1.35 in common, a Jaccard of 0.324.
+And LIME doesn't even agree with *itself*: run it twice on the same point and the Jaccard is 0.638."
 
 *Show the noise-floor block in `audit_model`.*
 "**Noise floor.** KernelSHAP and LIME are re-run with new seeds on the exact same input. TreeSHAP
@@ -109,12 +109,12 @@ which shows how big a fake regime effect can look."
 "Positive means less stable when volatile. Of 52 explanation tests, none is significantly
 positive. Only 9 are positive at all. The pooled headline differences are all slightly negative,
 for example −0.007 for seed retraining with a CI from −0.022 to 0.009. The two significant
-explanation results, both MLP, go the *other* way. The red rows at the top are accuracy: the
-models really are better in volatile markets."
+explanation results, both MLP, go the *other* way. The red rows at the top are accuracy: the tree
+models really are more accurate in volatile markets."
 
 *Show `fig7_placebo_null.png`.*
 "And every headline difference sits inside its placebo range. My answer to the key question is a
-clear null: volatility does not make these explanations less stable."
+null: I found no evidence that volatility makes these explanations less stable."
 
 ## 8. Limitations (8:00 – 8:45) · show `report.pdf`, Section 8
 

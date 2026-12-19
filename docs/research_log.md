@@ -33,6 +33,17 @@ XGBoost is slightly more stable under retraining: +0.031 [0.005, 0.056] across s
 perturbation (+0.018 [−0.022, 0.057]) there is no clear difference. The wording is now "almost as stable".
 No original number changed.
 
+**Second check (2026-12-19).** All result numbers, the method description and the references were
+checked again against the tables, the code and the publishers' records. No result changed. Fixed:
+
+* Jaccard was read as a share. A Jaccard of 0.324 is 1.35 of three features in common, not "a third".
+* Pinky and Akula (2024) is a literature review, so it no longer stands as the example of a paper that
+  reports accuracy with feature importance. Dal Lago et al. (2026) was added for that.
+* "Not worse in volatile regimes" is now "no evidence that it is worse", because small effects cannot be ruled out.
+* "The only robust regime effect is in accuracy" ignored two significant MLP results. Most of the
+  MLP/LIME one is LIME's own noise (0.077 of 0.109).
+* Small method details: how the MACD signal is scaled, and the MLP's random early-stopping split.
+
 ## 3. Datasets
 
 Five daily CSV files from Coin Metrics Community Data: BTC, ETH, ADA, LINK and LTC, 2017-12-01 to

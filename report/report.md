@@ -14,20 +14,21 @@ agreement, stability under retraining, stability under small input perturbations
 instability differs between high- and low-volatility regimes. Every number is compared with the
 explainer's own seed-to-seed noise floor and with a shuffled-label control model that has no
 skill. The models barely beat a coin flip (accuracy 0.507–0.512 vs 0.502 for the control), with
-a small edge only in volatile regimes. Explanations are fragile. LIME shares about a third of
-its top-3 features with SHAP and 0.638 with itself. TreeSHAP, which has zero explainer noise,
+a small edge only in volatile regimes. Explanations are fragile. LIME and TreeSHAP
+share on average fewer than half of their top-3 features (Jaccard 0.324), and LIME reaches only
+0.638 with itself. TreeSHAP, which has zero explainer noise,
 keeps a top-3 Jaccard of only 0.624 across retraining seeds, and a 5% input nudge changes its
 top feature for 0.280 of points. The no-skill control is almost as stable: the real model's
 advantage across seeds is only 0.031 in Jaccard. Judged against explicit success and failure
 criteria, no model and explainer pair passes every check. On the key question
-we find a clear null: no explanation-instability measure is significantly worse in volatile
+we find no evidence of an effect: no explanation-instability measure is significantly worse in volatile
 regimes (0 of 52 tests after Benjamini–Hochberg correction).
 
 # 1 Introduction
 
 Machine-learning models for cryptocurrency prices are now common, and many papers pair them with
 post-hoc explainers such as SHAP [1] or LIME [4] to report which indicators "drive" the
-predictions [7]. Such a report carries an implicit claim: that the explanation describes
+predictions [17]. Such a report carries an implicit claim: that the explanation describes
 something stable about the model, and through the model, about the market. That claim is a chain
 with two links, *explanation → model* and *model → market*. Both links are weak.
 
@@ -100,7 +101,7 @@ under what conditions it breaks down:
 5. Explicit **success and failure criteria** (Section 4), so that "trustworthy" has a checkable
    meaning, with a verdict for every model and explainer (Section 6.7).
 6. A clear answer: explanations of these models are fragile, a no-skill model is almost as stable
-   as a real one, and the fragility is *not* worse in volatile regimes.
+   as a real one, and we find no evidence that the fragility is worse in volatile regimes.
 
 # 2 Related Work
 
@@ -124,8 +125,9 @@ top-k feature agreement, rank agreement and related metrics. Our top-3 Jaccard a
 metrics follow that framing.
 
 **ML for crypto prediction.** Gradient-boosted trees [6, 15] and small neural networks are standard
-tools in applied crypto forecasting. Pinky and Akula [7] is a representative example of work that
-reports model accuracy together with feature-importance analysis. We found no study that measures
+tools in applied crypto forecasting; Pinky and Akula [7] review the field from 2014 to 2024. Dal Lago
+et al. [17] is a recent example of work that reports directional accuracy together with a SHAP
+ranking: it attributes its forecasts mainly to momentum and price-level indicators. We found no study that measures
 agreement, retraining stability and perturbation stability *together*, against a noise floor and
 a no-skill control, split by volatility regime, for crypto direction models.
 
@@ -138,8 +140,8 @@ close-only (no open/high/low). SOL was not used because its volume history is mi
 dataset. The exact files, date ranges and checksums are listed in `assets.txt`.
 
 **Features.** Twelve features use information up to the end of day *t* only: log returns at lags
-1–3; 5- and 10-day cumulative returns; Wilder RSI(14); MACD, its signal line and histogram (each
-divided by price); 7- and 30-day realised volatility; and log volume relative to its 30-day mean.
+1–3; 5- and 10-day cumulative returns; Wilder RSI(14); MACD divided by price, with the signal line
+and histogram computed from that ratio; 7- and 30-day realised volatility; and log volume relative to its 30-day mean.
 The MACD trio is exactly collinear (`macd_hist = macd − macd_signal`). We keep it on purpose,
 because correlated features are common in practice and make attribution methods split credit.
 The **target** is 1 if the next day's log return is positive. After 60 warm-up rows, each coin
@@ -150,14 +152,15 @@ the features on truncated series and by injecting a future price shock (tests TC
 
 **Walk-forward validation.** Expanding window. 182-day test blocks start on 2021-01-01. Each fold
 trains on every row dated before the block, minus a 1-day embargo, and needs at least 730
-training rows. Nothing is shuffled (TC-05).
+training rows. The train/test split is never shuffled (TC-05).
 
 **Volatility regime.** A test day is *volatile* if its trailing 30-day volatility (`vol_30`)
 exceeds the median `vol_30` of the fold's **training** window; otherwise it is *calm*. The
 threshold uses training data only, so the label is known on the prediction day (TC-06, TC-07).
 
 **Models.** XGBoost (200 trees, depth 3) and LightGBM (200 trees, 8 leaves), both with 0.8 row
-and column subsampling, and an MLP (32–16 hidden units, early stopping, standardised inputs).
+and column subsampling, and an MLP (32–16 hidden units, standardised inputs, early stopping
+on a random 15% of the training rows).
 The **control** `xgb_shuffled` is the same XGBoost trained on randomly permuted training labels,
 so it has no skill by construction.
 
@@ -245,7 +248,7 @@ defaults. All 27 tests pass.
 
 # 6 Results
 
-Every stability table below lists the model's out-of-sample accuracy next to it: xgb 0.512,
+The per-model agreement, retraining and perturbation tables list out-of-sample accuracy next to the model name: xgb 0.512,
 lgbm 0.512, mlp 0.507, control 0.502.
 
 ## 6.1 Predictive performance
@@ -262,8 +265,8 @@ lgbm 0.512, mlp 0.507, control 0.502.
 Table: Accuracy over 9835 test days per model. "Always predict up" scores 0.504 overall (0.506 calm, 0.496 volatile). Sources: `accuracy_by_regime.csv`, `regime_tests.csv`.
 
 The models are barely better than a coin flip. The MLP's CI includes 0.5, and the tree models'
-CIs start at 0.502 and 0.501. In **calm** regimes no model beats the control: all score
-0.500–0.502. In **volatile** regimes XGBoost and LightGBM reach 0.538 and 0.537 (AUC 0.544 and
+CIs start at 0.502 and 0.501. In **calm** regimes no model clearly beats the control: all four
+score 0.500–0.502. In **volatile** regimes XGBoost and LightGBM reach 0.538 and 0.537 (AUC 0.544 and
 0.542), ahead of the control (0.506) and "always up" (0.496). This difference survives BH
 correction, and it lies outside the placebo 95% range (xgb: −0.023 to 0.021). It is not
 universal: for LINK, XGBoost scores 0.498 overall and 0.492 in volatile regimes
@@ -284,7 +287,9 @@ feature-importance stories are most tempting and least justified.
 
 Table: Per-point top-3 Jaccard, with top-1 agreement in brackets (550 points per cell). Last column: LIME's top-3 Jaccard against itself across seeds. Sources: `agreement_local_summary.csv`, `noise_floor_summary.csv`.
 
-TreeSHAP and KernelSHAP share about two-thirds of their top-3 features. Both are Shapley-value
+Jaccard is stricter than the share of common features: sharing two of three features gives 0.5. On
+average TreeSHAP and KernelSHAP share 2.34 of their three top features (xgb), and TreeSHAP and LIME
+only 1.35. TreeSHAP and KernelSHAP are both Shapley-value
 methods, but path-dependent TreeSHAP and interventional KernelSHAP treat correlated features
 differently. LIME agrees with either SHAP variant at about 0.32: above the random baseline
 (0.164), but far below SHAP–SHAP. **Part of that gap is LIME's own noise**: run on the identical
@@ -384,9 +389,10 @@ Of the 56 tests, 12 have a raw permutation p < 0.05, and 4 survive BH correction
 **No explanation-instability measure is significantly higher in volatile regimes.** Only 9 of the
 52 explanation differences are positive at all. All four pooled headline differences are slightly
 negative and fall inside their placebo 95% ranges. The two significant explanation differences
-(both MLP) point *against* the hypothesis. The control's regime differences are all
-non-significant (smallest q = 0.570). The only robust regime effect is in **accuracy**, not in
-explanation stability.
+(both MLP) point *against* the hypothesis. Much of the MLP/LIME one is LIME's own noise: its
+seed-only top-1 change rate is already 0.077 lower in volatile regimes. The control's regime differences are all
+non-significant (smallest q = 0.570). The regime effects that survive correction
+are therefore higher **accuracy** for the tree models and slightly *more* stable MLP explanations.
 
 ## 6.6 Noise floor and placebo
 
@@ -400,9 +406,10 @@ explanation stability.
 Table: Explainer noise floors: the same model and input, re-explained with 3 new seeds (550 points each). Source: `noise_floor_summary.csv`.
 
 **Noise floor.** TreeSHAP is exactly reproducible. KernelSHAP is close (top-3 Jaccard 0.876–0.945
-against itself). LIME is noisy: its top-1 feature changes in 0.231–0.339 of seed-only reruns. The
-noise floors do **not** differ by regime: none of the 8 noise-floor regime tests is significant
-(smallest q = 0.150). So the regime comparison is not confounded by explainer noise.
+against itself). LIME is noisy: its top-1 feature changes in 0.231–0.339 of seed-only reruns. None
+of the 8 noise-floor regime tests is significant after correction (smallest q = 0.150), so we find
+no clear sign that explainer noise differs by regime. The largest gap is MLP/LIME (−0.052, raw
+p = 0.021), so the MLP/LIME regime result should be read with care.
 
 ![Placebo null distributions (regime labels borrowed from a different fold, 2000 times) for the four headline tests, with the observed difference.](figures/fig7_placebo_null.png){width=100%}
 
@@ -493,8 +500,8 @@ trust checks. Methods disagree, LIME disagrees with itself, and the top driver c
 random seed and with 5%-of-a-std input noise, even for TreeSHAP, whose own noise is zero. A
 no-skill control is almost as stable, and no model and explainer pair meets all of our success
 criteria. The models themselves barely beat a coin flip, and only in
-volatile regimes. On the key question the answer is a clear null: **explanation instability is
-not worse in volatile regimes**. Per-prediction feature-importance claims from such models should
+volatile regimes. On the key question we find **no evidence that explanation instability is
+worse in volatile regimes**, although small effects cannot be ruled out. Per-prediction feature-importance claims from such models should
 not be read as statements about the market, in any regime.
 
 **Future work.** (1) Raise the explained sample and repeats; the full run takes about 5 minutes,
@@ -514,7 +521,7 @@ explainers (S-LIME [5], interventional TreeSHAP) and test sensitivity to k.
 
 [4] M. T. Ribeiro, S. Singh, and C. Guestrin. "Why should I trust you?": Explaining the predictions of any classifier. *KDD*, 2016, 1135–1144.
 
-[5] Z. Zhou, G. Hooker, and F. Wang. S-LIME: Stabilized-LIME for model explanation. *KDD*, 2021. arXiv:2106.07875.
+[5] Z. Zhou, G. Hooker, and F. Wang. S-LIME: Stabilized-LIME for model explanation. *KDD*, 2021, 2429–2438. arXiv:2106.07875.
 
 [6] T. Chen and C. Guestrin. XGBoost: A scalable tree boosting system. *KDD*, 2016, 785–794.
 
@@ -524,7 +531,7 @@ explainers (S-LIME [5], interventional TreeSHAP) and test sensitivity to k.
 
 [9] C. Molnar. *Interpretable Machine Learning: A Guide for Making Black Box Models Explainable*, 2nd ed., 2022. https://christophm.github.io/interpretable-ml-book/
 
-[10] S. Krishna, T. Han, A. Gu, S. Wu, S. Jabbari, and H. Lakkaraju. The disagreement problem in explainable machine learning: A practitioner's perspective. arXiv:2202.01602, 2022.
+[10] S. Krishna, T. Han, A. Gu, S. Wu, S. Jabbari, and H. Lakkaraju. The disagreement problem in explainable machine learning: A practitioner's perspective. *Transactions on Machine Learning Research*, 2024. arXiv:2202.01602.
 
 [11] S. M. Lundberg, G. Erion, H. Chen, A. DeGrave, J. M. Prutkin, B. Nair, R. Katz, J. Himmelfarb, N. Bansal, and S.-I. Lee. From local explanations to global understanding with explainable AI for trees. *Nature Machine Intelligence* 2, 2020, 56–67.
 
@@ -537,3 +544,5 @@ explainers (S-LIME [5], interventional TreeSHAP) and test sensitivity to k.
 [15] G. Ke, Q. Meng, T. Finley, T. Wang, W. Chen, W. Ma, Q. Ye, and T.-Y. Liu. LightGBM: A highly efficient gradient boosting decision tree. *NeurIPS 30*, 2017.
 
 [16] L. Breiman. Random forests. *Machine Learning* 45, 2001, 5–32.
+
+[17] F. Dal Lago, R. A. D'Alterio, F. Hafiz, D. La Torre, and J. Lin. Exploring multi-horizon cryptocurrency forecasting: can machine learning drive profitable trading strategies? *Annals of Operations Research*, 2026. https://doi.org/10.1007/s10479-026-07434-0

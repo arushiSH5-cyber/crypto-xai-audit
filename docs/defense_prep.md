@@ -9,8 +9,8 @@ Numbers come from `results/tables/`. File references point to where the answer l
 Because that is the typical situation in published next-day crypto models, and those papers
 still show SHAP plots. Our pooled accuracy is 0.512 (xgb), 0.512 (lgbm) and 0.507 (mlp),
 against 0.502 for the shuffled-label control. The point of the audit is to show what such
-explanations are worth. A key result is that the no-skill control's explanations are about as
-stable as the real models' (TreeSHAP seed Jaccard 0.593 vs 0.624). I say plainly in the report
+explanations are worth. A key result is that the no-skill control's explanations are almost as
+stable as the real model's (TreeSHAP seed Jaccard 0.593 vs 0.624). I say plainly in the report
 that our conclusions apply to low-skill models and may not hold for a model with real skill.
 
 **2. How do you know there's no look-ahead leakage?**
@@ -95,9 +95,10 @@ zero and the ranking is mostly noise. SHAP asks "how much does this feature move
 which can be large even when the output is useless. Their disagreement is itself a warning sign
 of low skill.
 
-**12. The shuffled-label control is as stable as the real models. What does that mean?**
+**12. The shuffled-label control is almost as stable as the real model. What does that mean?**
 
-That stability and agreement are properties of the explainer and the model class, not evidence
+The real XGBoost is only slightly more stable: +0.031 [0.005, 0.056] in Jaccard across seeds. So
+stability and agreement are mostly properties of the explainer and the model class, not evidence
 that the model found real signal. A model trained on random labels still has a fixed structure
 that TreeSHAP describes consistently. The one place the real model differs is the *global*
 ranking across folds: xgb puts `ret_lag1` in its TreeSHAP top-3 in 0.927 of folds, while the
@@ -121,8 +122,9 @@ applied papers report.
 
 **15. Why the MLP results going the *other* way (more stable when volatile)?**
 
-The data show it: MLP seed-retraining 1 − Jaccard is −0.026 lower when volatile (q = 0.028), and
-MLP/LIME at ε = 0.05 has P(top-1 changes) −0.109 lower (q = 0.028). One plausible explanation is
+The data show it: MLP seed-retraining 1 − Jaccard is 0.026 lower when volatile (q = 0.028), and
+MLP/LIME at ε = 0.05 has P(top-1 changes) 0.109 lower (q = 0.028). For LIME,
+0.077 of that gap is already in its seed-only noise floor. One plausible explanation is
 that volatile days have larger feature values, so the strongest feature stands out more clearly.
 I did not test that mechanism, so I present it only as a hypothesis. The pooled headline tests
 are all non-significant.
@@ -138,4 +140,4 @@ are all non-significant.
 | Regime tests / significant at q < 0.05 | 56 / 4 | `key_numbers.json` |
 | Random-ranking top-3 Jaccard | 0.164 | `key_numbers.json` |
 | Full run time | 310.3 s (2 workers) | `results/run_log.json` |
-| Tests | 25 passed | `pytest -q` |
+| Tests | 27 passed | `pytest -q` |

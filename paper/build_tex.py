@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 KEYS = ["lundberg2017", "alvarezmelis2018", "slack2020", "ribeiro2016", "zhou2021", "chen2016", "pinky2024",
         "ghorbani2019", "molnar2022", "krishna2022", "lundberg2020", "benjamini1995", "kunsch1989",
-        "coinmetrics", "ke2017", "breiman2001"]
+        "coinmetrics", "ke2017", "breiman2001", "dallago2026"]
 UNICODE = {"−": r"\ensuremath{-}", "→": r"\ensuremath{\rightarrow}", "ε": r"\ensuremath{\varepsilon}",
            "≥": r"\ensuremath{\geq}", "≤": r"\ensuremath{\leq}", "∈": r"\ensuremath{\in}", "×": r"\ensuremath{\times}"}
 
